@@ -2,7 +2,6 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const crypto = require('crypto');
 
 const app = express();
 
@@ -10,19 +9,16 @@ const app = express();
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'https://dsu-leaderboard.vercel.app')
     .split(',').map(s => s.trim());
 
-const corsOptions = {
+app.use(cors({
     origin: (origin, cb) => {
         // allow non-browser tools (no Origin header) and whitelisted origins
         if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
         cb(null, false);
     },
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type'],
     maxAge: 86400
-};
-app.use(cors(corsOptions));
-app.use(cors(corsOptions));   // handles preflight too
-app.use(express.json());
+}));
 
 app.use(express.json());
 
@@ -62,55 +58,10 @@ const User = mongoose.models.User || mongoose.model('User', new mongoose.Schema(
     }]
 }));
 
-// ---------- Stateless auth (works on serverless) ----------
-const SECRET = process.env.TOKEN_SECRET;
-const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12h
-
-const sign = payload =>
-    crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
-
-function createToken() {
-    const payload = Buffer.from(JSON.stringify({ exp: Date.now() + TOKEN_TTL_MS })).toString('base64url');
-    return `${payload}.${sign(payload)}`;
-}
-
-function verifyToken(token) {
-    if (!token || !SECRET) return false;
-    const [payload, sig] = token.split('.');
-    if (!payload || !sig) return false;
-    const expected = sign(payload);
-    const a = Buffer.from(sig), b = Buffer.from(expected);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-    try {
-        return JSON.parse(Buffer.from(payload, 'base64url').toString()).exp > Date.now();
-    } catch { return false; }
-}
-
-const auth = (req, res, next) => {
-    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    return verifyToken(token) ? next() : res.status(401).json({ error: 'Unauthorized' });
-};
-
-const safeEq = (a = '', b = '') => {
-    const x = Buffer.from(String(a)), y = Buffer.from(String(b));
-    return x.length === y.length && crypto.timingSafeEqual(x, y);
-};
-
-// async handler wrapper so errors reach the error middleware (Express 4)
-const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-
 // ---------- Routes ----------
 app.get('/', (req, res) => res.json({ ok: true }));
 
-app.post('/api/login', (req, res) => {
-    const { username, password } = req.body || {};
-    if (username ==  "rithick" && password == "123456987") {
-        return res.json({ token: createToken() });
-    }
-    res.status(401).json({ error: 'Invalid credentials' });
-});
-
-app.get('/api/users', wrap(async (req, res) => {
+app.get('/api/users', async (req, res) => {
     const users = await User.find().lean();
     res.json(users
         .map(u => ({
@@ -119,15 +70,15 @@ app.get('/api/users', wrap(async (req, res) => {
             lastAt: u.stars.at(-1)?.at || null
         }))
         .sort((a, b) => b.total - a.total));
-}));
+});
 
-app.post('/api/users', auth, wrap(async (req, res) => {
+app.post('/api/users', async (req, res) => {
     const { name, year, dept, clg } = req.body || {};
     if (!name) return res.status(400).json({ error: 'name is required' });
     res.status(201).json(await User.create({ name, year, dept, clg }));
-}));
+});
 
-app.post('/api/users/:id/stars', auth, wrap(async (req, res) => {
+app.post('/api/users/:id/stars', async (req, res) => {
     const value = Number(req.body?.value);
     if (!Number.isInteger(value) || value < 1 || value > 5) {
         return res.status(400).json({ error: 'value must be an integer 1-5' });
@@ -142,7 +93,7 @@ app.post('/api/users/:id/stars', auth, wrap(async (req, res) => {
     );
     if (!user) return res.status(404).json({ error: 'User not found' });
     res.json(user);
-}));
+});
 
 // ---------- 404 + error handlers (run after cors, so headers are kept) ----------
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));

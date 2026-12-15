@@ -1,101 +1,231 @@
 import { useEffect, useState } from 'react';
-import { API } from './Leaderboard';
 
-const empty = { name: '', year: '', dept: '', clg: '' };
+const API =
+  import.meta.env.VITE_API_URL || 'https://dsu-codequest.vercel.app/api'; // no trailing slash
+
+const emptyForm = { name: '', year: '', dept: '', clg: '' };
 
 export default function Admin() {
-  const [token, setToken] = useState(sessionStorage.getItem('token'));
-  const [login, setLogin] = useState({ username: '', password: '' });
   const [users, setUsers] = useState([]);
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState(emptyForm);
+  const [starValues, setStarValues] = useState({}); // { [userId]: 1-5 }
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
-  const headers = { 'Content-Type': 'application/json', Authorization: token };
-
-  const logout = () => { sessionStorage.removeItem('token'); setToken(null); };
-  const load = () => fetch(`${API}/users`).then(r => r.json()).then(setUsers);
-  useEffect(() => { if (token) load(); }, [token]);
-
-  // runs a protected request; if the server rejects the token, log out
-  const call = async (path, options) => {
-    const r = await fetch(`${API}${path}`, { headers, ...options });
-    if (r.status === 401) { alert('Session expired. Please log in again.'); return logout(); }
-    load();
+  const loadUsers = async () => {
+    try {
+      setError('');
+      const res = await fetch(`${API}/users`);
+      if (!res.ok) throw new Error('Failed to load users');
+      setUsers(await res.json());
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const doLogin = async e => {
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const flash = (text) => {
+    setMessage(text);
+    setTimeout(() => setMessage(''), 2500);
+  };
+
+  const handleChange = (e) =>
+    setForm({ ...form, [e.target.name]: e.target.value });
+
+  const addUser = async (e) => {
     e.preventDefault();
-    const r = await fetch(`${API}/login`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login),
-    });
-    if (!r.ok) return alert('Wrong username or password');
-    const { token } = await r.json();
-    sessionStorage.setItem('token', token); setToken(token);
+    if (!form.name.trim()) return setError('Name is required');
+
+    try {
+      setSaving(true);
+      setError('');
+      const res = await fetch(`${API}/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          year: form.year ? Number(form.year) : undefined,
+          dept: form.dept.trim(),
+          clg: form.clg.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to add user');
+
+      setForm(emptyForm);
+      flash('User added');
+      loadUsers();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const addUser = e => {
-    e.preventDefault();
-    call('/users', { method: 'POST', body: JSON.stringify(form) });
-    setForm(empty);
-  };
-  const addStar = (id, value) => call(`/users/${id}/stars`, { method: 'POST', body: JSON.stringify({ value }) });
-  const deleteUser = (id, name) => {
-    if (window.confirm(`Delete ${name}? This cannot be undone.`)) call(`/users/${id}`, { method: 'DELETE' });
-  };
+  const addStar = async (id) => {
+    const value = Number(starValues[id] || 1);
+    try {
+      setError('');
+      const res = await fetch(`${API}/users/${id}/stars`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to add stars');
 
-  if (!token) return (
-    <form onSubmit={doLogin} className="max-w-xs mx-auto mt-20 space-y-3 p-6 bg-white rounded-2xl shadow">
-      <h1 className="text-xl font-black">🔐 Admin Login</h1>
-      <input className="border w-full p-2 rounded" placeholder="Username"
-        onChange={e => setLogin({ ...login, username: e.target.value })} />
-      <input className="border w-full p-2 rounded" type="password" placeholder="Password"
-        onChange={e => setLogin({ ...login, password: e.target.value })} />
-      <button className="bg-indigo-600 text-white w-full p-2 rounded font-bold">Login</button>
-    </form>
-  );
+      flash(`Added ${value} star${value > 1 ? 's' : ''}`);
+      loadUsers();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
-      <div className="max-w-xl mx-auto space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-black">⚙️ Admin Panel</h1>
-          <button onClick={logout} className="text-sm text-gray-600 underline">Logout</button>
+    <div style={styles.page}>
+      <h1>Admin Panel</h1>
+
+      {error && <div style={{ ...styles.banner, ...styles.err }}>{error}</div>}
+      {message && <div style={{ ...styles.banner, ...styles.ok }}>{message}</div>}
+
+      {/* Add user */}
+      <form onSubmit={addUser} style={styles.card}>
+        <h2>Add User</h2>
+        <div style={styles.row}>
+          <input
+            name="name"
+            placeholder="Name *"
+            value={form.name}
+            onChange={handleChange}
+            style={styles.input}
+          />
+          <input
+            name="year"
+            type="number"
+            min="1"
+            max="6"
+            placeholder="Year"
+            value={form.year}
+            onChange={handleChange}
+            style={styles.input}
+          />
+          <input
+            name="dept"
+            placeholder="Department"
+            value={form.dept}
+            onChange={handleChange}
+            style={styles.input}
+          />
+          <input
+            name="clg"
+            placeholder="College"
+            value={form.clg}
+            onChange={handleChange}
+            style={styles.input}
+          />
+          <button type="submit" disabled={saving} style={styles.btn}>
+            {saving ? 'Adding...' : 'Add'}
+          </button>
         </div>
+      </form>
 
-        <form onSubmit={addUser} className="grid grid-cols-2 gap-2 bg-white p-4 rounded-2xl shadow">
-          {['name', 'year', 'dept', 'clg'].map(k => (
-            <input key={k} required className="border p-2 rounded" placeholder={k}
-              value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} />
-          ))}
-          <button className="col-span-2 bg-green-600 text-white p-2 rounded font-bold">➕ Add Student</button>
-        </form>
+      {/* Users + stars */}
+      <div style={styles.card}>
+        <h2>Leaderboard ({users.length})</h2>
 
-        <p className="text-sm text-gray-500">{users.length} students</p>
-
-        {users.map((u, i) => (
-          <div key={u._id} className="bg-white rounded-2xl shadow p-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-bold">#{i + 1} {u.name}
-                  <span className="text-indigo-600 ml-2">{u.total} ⭐</span>
-                </div>
-                <div className="text-xs text-gray-500">{u.dept} · Year {u.year} · {u.clg}</div>
-              </div>
-              <button onClick={() => deleteUser(u._id, u.name)}
-                className="text-red-600 border border-red-200 hover:bg-red-50 px-3 py-1 rounded-lg text-sm font-semibold">
-                🗑 Delete
-              </button>
-            </div>
-            <div className="flex gap-2 mt-3">
-              {[1, 2, 3, 4, 5].map(n => (
-                <button key={n} onClick={() => addStar(u._id, n)}
-                  className="flex-1 bg-yellow-400 hover:bg-yellow-300 py-1 rounded-lg font-bold">
-                  {n}⭐
-                </button>
-              ))}
-            </div>
+        {loading ? (
+          <p>Loading...</p>
+        ) : users.length === 0 ? (
+          <p>No users yet.</p>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={styles.table}>
+              <thead>
+                <tr>
+                  <th style={styles.th}>#</th>
+                  <th style={styles.th}>Name</th>
+                  <th style={styles.th}>Year</th>
+                  <th style={styles.th}>Dept</th>
+                  <th style={styles.th}>College</th>
+                  <th style={styles.th}>Total ⭐</th>
+                  <th style={styles.th}>Last Updated</th>
+                  <th style={styles.th}>Give Stars</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u, i) => (
+                  <tr key={u._id}>
+                    <td style={styles.td}>{i + 1}</td>
+                    <td style={styles.td}>{u.name}</td>
+                    <td style={styles.td}>{u.year ?? '-'}</td>
+                    <td style={styles.td}>{u.dept || '-'}</td>
+                    <td style={styles.td}>{u.clg || '-'}</td>
+                    <td style={styles.td}>
+                      <strong>{u.total}</strong>
+                    </td>
+                    <td style={styles.td}>
+                      {u.lastAt ? new Date(u.lastAt).toLocaleString() : '-'}
+                    </td>
+                    <td style={styles.td}>
+                      <select
+                        value={starValues[u._id] || 1}
+                        onChange={(e) =>
+                          setStarValues({ ...starValues, [u._id]: e.target.value })
+                        }
+                        style={styles.select}
+                      >
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                      <button onClick={() => addStar(u._id)} style={styles.btn}>
+                        Add
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ))}
+        )}
       </div>
     </div>
   );
 }
+
+const styles = {
+  page: { maxWidth: 1100, margin: '0 auto', padding: 20, fontFamily: 'sans-serif' },
+  card: {
+    background: '#fff',
+    border: '1px solid #ddd',
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 20,
+  },
+  row: { display: 'flex', gap: 8, flexWrap: 'wrap' },
+  input: { padding: 8, border: '1px solid #ccc', borderRadius: 6, flex: '1 1 140px' },
+  select: { padding: 6, marginRight: 6, borderRadius: 6, border: '1px solid #ccc' },
+  btn: {
+    padding: '8px 14px',
+    border: 'none',
+    borderRadius: 6,
+    background: '#2563eb',
+    color: '#fff',
+    cursor: 'pointer',
+  },
+  table: { width: '100%', borderCollapse: 'collapse' },
+  th: { textAlign: 'left', padding: 8, borderBottom: '2px solid #ddd' },
+  td: { padding: 8, borderBottom: '1px solid #eee' },
+  banner: { padding: 10, borderRadius: 6, marginBottom: 12 },
+  err: { background: '#fee2e2', color: '#991b1b' },
+  ok: { background: '#dcfce7', color: '#166534' },
+};
