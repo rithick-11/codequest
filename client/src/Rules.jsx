@@ -1,89 +1,247 @@
+
 import { Link } from 'react-router-dom';
 
+import './rules.css';
+
 const LEVELS = [
-  { stars: 5, emoji: '🚀', label: 'Star Performer', color: 'from-yellow-400 to-orange-500',
-    items: ['Solve a problem on stage in front of the class', 'Give a clear explanation of your answer'] },
-  { stars: 4, emoji: '🎯', label: 'Spot On', color: 'from-emerald-400 to-teal-500',
-    items: ['Give the correct logic for a problem', 'Say the correct answer to a question'] },
-  { stars: 3, emoji: '🐞', label: 'Smart Thinker', color: 'from-sky-400 to-blue-500',
-    items: ['Find and fix a bug in the code', 'Share a different way to solve the same problem', 'Correct answer after a small hint'] },
-  { stars: 2, emoji: '💪', label: 'Brave Learner', color: 'from-violet-400 to-purple-500',
-    items: ['Try to answer, even if it is wrong', 'Give a partly correct answer or a good first attempt', 'Ask a good doubt or question', 'Help a classmate understand something'] },
-  { stars: 1, emoji: '🙋', label: 'Active Member', color: 'from-pink-400 to-rose-500',
-    items: ['Take part in the practical task'] },
+  {
+    stars: 5,
+    emoji: '🚀',
+    label: 'Star Performer',
+    subtitle: 'Exceptional performance',
+    color: 'gold',
+    items: [
+      'Solve a problem on stage in front of the class',
+      'Give a clear explanation of your answer',
+    ],
+  },
+  {
+    stars: 4,
+    emoji: '🎯',
+    label: 'Spot On',
+    subtitle: 'Accurate and confident',
+    color: 'green',
+    items: [
+      'Give the correct logic for a problem',
+      'Say the correct answer to a question',
+    ],
+  },
+  {
+    stars: 3,
+    emoji: '🐞',
+    label: 'Smart Thinker',
+    subtitle: 'Creative problem solving',
+    color: 'blue',
+    items: [
+      'Find and fix a bug in the code',
+      'Share a different way to solve the same problem',
+      'Correct answer after a small hint',
+    ],
+  },
+  {
+    stars: 2,
+    emoji: '💪',
+    label: 'Brave Learner',
+    subtitle: 'Effort makes progress',
+    color: 'purple',
+    items: [
+      'Try to answer, even if it is wrong',
+      'Give a partly correct answer or a good first attempt',
+      'Ask a good doubt or question',
+      'Help a classmate understand something',
+    ],
+  },
+  {
+    stars: 1,
+    emoji: '🙋',
+    label: 'Active Member',
+    subtitle: 'Participation matters',
+    color: 'pink',
+    items: [
+      'Take part in the practical task',
+    ],
+  },
 ];
 
 export default function Rules() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-indigo-700 to-purple-800 px-4 py-8">
-      <div className="max-w-xl mx-auto space-y-5">
+    <div className="rules-page">
+      <div className="rules-container">
 
-        <div className="text-center">
-          <div className="text-5xl">📜</div>
-          <h1 className="text-3xl font-black text-white">Game Rules</h1>
-          <p className="text-indigo-200 text-sm mt-1">Simple. Fair. Fun.</p>
-        </div>
+        {/* Navigation */}
+        <Link to="/" className="rules-back">
+          <span>←</span> Back to Leaderboard
+        </Link>
 
-        {/* two key rules */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-green-50 rounded-2xl p-4 shadow-lg border-2 border-green-400">
-            <div className="text-2xl">🌱</div>
-            <div className="font-black text-green-800">Learning comes first</div>
-            <p className="text-sm text-green-900 mt-1">
-              This class is to learn new things. Don't chase the top spot. Ask doubts and make mistakes!
-            </p>
+        {/* Hero */}
+        <header className="rules-hero">
+          <div className="rules-hero-icon">🏆</div>
+
+          <div className="rules-tag">
+            <span className="rules-live-dot" />
+            CLASS CHALLENGE
           </div>
-          <div className="bg-yellow-50 rounded-2xl p-4 shadow-lg border-2 border-yellow-400">
-            <div className="text-2xl">⏰</div>
-            <div className="font-black text-yellow-800">Practical time only</div>
-            <p className="text-sm text-yellow-900 mt-1">
-              Stars are given only during the <b>practical session</b>.
-            </p>
-          </div>
-        </div>
 
-        {/* quick view */}
-        <div className="bg-white/10 backdrop-blur rounded-2xl p-4 border border-white/20">
-          <div className="text-white font-bold mb-2 text-center">⚡ Quick view</div>
-          <div className="grid grid-cols-5 gap-2 text-center">
-            {LEVELS.map(l => (
-              <div key={l.stars} className={`rounded-xl bg-gradient-to-b ${l.color} py-2 shadow`}>
-                <div className="text-xl">{l.emoji}</div>
-                <div className="font-black text-white">{l.stars}⭐</div>
+          <h1>
+            Game <span>Rules</span>
+          </h1>
+
+          <p>
+            Learn, participate, think creatively and earn your stars.
+            Every small effort counts!
+          </p>
+
+          <div className="rules-hero-stats">
+            <div>
+              <strong>05</strong>
+              <span>Star Levels</span>
+            </div>
+            <div>
+              <strong>⭐</strong>
+              <span>Earn Rewards</span>
+            </div>
+            <div>
+              <strong>100%</strong>
+              <span>Learn Together</span>
+            </div>
+          </div>
+        </header>
+
+        {/* Important rules */}
+        <section className="rules-section">
+          <div className="rules-section-heading">
+            <span>01 / THE BASICS</span>
+            <h2>Two golden rules</h2>
+            <p>Before you start collecting stars, remember these!</p>
+          </div>
+
+          <div className="rules-principles">
+
+            <div className="rules-principle learning">
+              <div className="principle-icon">🌱</div>
+              <div className="principle-label">RULE 01</div>
+              <h3>Learning comes first</h3>
+              <p>
+                This class is about learning new things.
+                Don't chase the top spot. Ask doubts,
+                experiment and never be afraid of mistakes!
+              </p>
+            </div>
+
+            <div className="rules-principle practical">
+              <div className="principle-icon">⏰</div>
+              <div className="principle-label">RULE 02</div>
+              <h3>Practical time only</h3>
+              <p>
+                Stars are awarded only during the
+                <strong> practical session.</strong> Make
+                every practical activity count!
+              </p>
+            </div>
+
+          </div>
+        </section>
+
+        {/* Star overview */}
+        <section className="rules-section">
+          <div className="rules-section-heading">
+            <span>02 / STAR SYSTEM</span>
+            <h2>Know your star levels</h2>
+            <p>Every level celebrates a different kind of effort.</p>
+          </div>
+
+          <div className="rules-star-overview">
+            {LEVELS.map(level => (
+              <div
+                key={level.stars}
+                className={`rules-star-item level-${level.color}`}
+              >
+                <div className="star-emoji">{level.emoji}</div>
+                <div className="star-count">
+                  {level.stars}<span>★</span>
+                </div>
+                <div className="star-name">{level.label}</div>
               </div>
             ))}
           </div>
+        </section>
+
+        {/* Detailed levels */}
+        <section className="rules-section">
+          <div className="rules-section-heading">
+            <span>03 / HOW TO EARN</span>
+            <h2>Earn your stars</h2>
+            <p>Here's what you need to do to reach each level.</p>
+          </div>
+
+          <div className="rules-level-list">
+            {LEVELS.map(level => (
+              <article
+                key={level.stars}
+                className={`rules-level-card level-${level.color}`}
+              >
+                <div className="level-header">
+                  <div className="level-identity">
+                    <div className="level-emoji">{level.emoji}</div>
+
+                    <div>
+                      <div className="level-subtitle">
+                        {level.subtitle}
+                      </div>
+                      <h3>{level.label}</h3>
+                      <div className="level-stars">
+                        {'★'.repeat(level.stars)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="level-number">
+                    {level.stars}
+                    <span>{level.stars === 1 ? 'STAR' : 'STARS'}</span>
+                  </div>
+                </div>
+
+                <div className="level-divider" />
+
+                <div className="level-body">
+                  <div className="level-body-title">
+                    <span>✓</span> What earns you these stars?
+                  </div>
+
+                  <ul>
+                    {level.items.map((item, index) => (
+                      <li key={index}>
+                        <span className="level-check">✓</span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Footer note */}
+        <div className="rules-footer">
+          <div className="footer-icon">🧑‍🏫</div>
+          <div>
+            <strong>Fair play, always!</strong>
+            <p>
+              The trainer decides the final star count
+              for each answer based on the student's performance.
+            </p>
+          </div>
         </div>
 
-        {/* detailed levels */}
-        {LEVELS.map(l => (
-          <div key={l.stars} className="bg-white rounded-2xl shadow-lg overflow-hidden">
-            <div className={`bg-gradient-to-r ${l.color} px-4 py-3 flex items-center gap-3`}>
-              <div className="text-3xl">{l.emoji}</div>
-              <div className="flex-1">
-                <div className="text-white font-black text-lg leading-tight">{l.label}</div>
-                <div className="text-white/90 text-xs">{'⭐'.repeat(l.stars)}</div>
-              </div>
-              <div className="bg-white/25 text-white font-black text-xl rounded-xl px-3 py-1">
-                {l.stars} {l.stars === 1 ? 'star' : 'stars'}
-              </div>
-            </div>
-            <ul className="p-4 space-y-2">
-              {l.items.map(t => (
-                <li key={t} className="flex gap-2 text-gray-700 text-sm">
-                  <span className="text-green-500 font-black">✔</span>{t}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-
-        <p className="text-center text-xs text-indigo-200">
-          🧑‍🏫 The trainer decides the final star count for each answer.
-        </p>
-        <Link to="/" className="block text-center bg-white text-indigo-700 font-black py-3 rounded-xl shadow-lg">
+        <Link to="/" className="rules-home-btn">
           ← Back to Leaderboard
         </Link>
+
+        <div className="rules-copyright">
+          MADE FOR LEARNING • BUILT FOR GROWTH 🚀
+        </div>
+
       </div>
     </div>
   );
