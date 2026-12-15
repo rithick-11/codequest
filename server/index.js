@@ -6,6 +6,13 @@ const express = require('express'), mongoose = require('mongoose');
 const cors = require('cors'), crypto = require('crypto');
 const app = express(); app.use(cors(), express.json());
 
+let conn;
+app.use(async (req, res, next) => {
+    if (!conn) conn = mongoose.connect(process.env.MONGO_URI);
+    await conn;
+    next();
+});
+
 const User = mongoose.model('User', new mongoose.Schema({
     name: String, year: Number, dept: String, clg: String,
     stars: [{
@@ -46,4 +53,5 @@ app.post('/api/users/:id/stars', auth, async (req, res) => {
         { $push: { stars: { value } } }, { new: true }));
 });
 
-mongoose.connect(process.env.MONGO_URI).then(() => app.listen(5000, () => console.log('Server started on http://localhost:5000')));
+if (require.main === module) app.listen(5000, () => console.log('Server on 5000'));
+module.exports = app;
