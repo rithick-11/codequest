@@ -6,6 +6,8 @@ const express = require('express'), mongoose = require('mongoose');
 const cors = require('cors'), crypto = require('crypto');
 const app = express(); app.use(cors(), express.json());
 
+app.use(cors(), express.json());
+
 let conn;
 app.use(async (req, res, next) => {
     if (!conn) conn = mongoose.connect(process.env.MONGO_URI);
