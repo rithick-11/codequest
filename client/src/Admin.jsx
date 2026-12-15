@@ -1,231 +1,318 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 
-const API =
-  import.meta.env.VITE_API_URL || 'https://dsu-codequest.vercel.app/api'; // no trailing slash
+const API = import.meta.env.VITE_API_URL || 'https://dsu-codequest.vercel.app/api';
 
-const emptyForm = { name: '', year: '', dept: '', clg: '' };
+const emptyClass = { name: '', dept: '', year: '', clg: '' };
+const emptyStudent = { name: '', regNo: '' };
+
+async function request(path, options) {
+  const res = await fetch(`${API}${path}`, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+const post = (path, body) =>
+  request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 
 export default function Admin() {
-  const [users, setUsers] = useState([]);
-  const [form, setForm] = useState(emptyForm);
-  const [starValues, setStarValues] = useState({}); // { [userId]: 1-5 }
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [classrooms, setClassrooms] = useState([]);
+  const [selected, setSelected] = useState('');
+  const [students, setStudents] = useState([]);
+  const [classForm, setClassForm] = useState(emptyClass);
+  const [studentForm, setStudentForm] = useState(emptyStudent);
+  const [starValues, setStarValues] = useState({});
+  const [toast, setToast] = useState(null); // { type: 'ok' | 'err', text }
+  const [isAuth, setIsAuth] = useState(false);
 
-  const loadUsers = async () => {
+  const show = (type, text) => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 2500);
+  };
+
+  const run = async (fn) => {
     try {
-      setError('');
-      const res = await fetch(`${API}/users`);
-      if (!res.ok) throw new Error('Failed to load users');
-      setUsers(await res.json());
+      await fn();
     } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
+      show('err', e.message);
     }
   };
+
+  const loadClassrooms = () =>
+    run(async () => setClassrooms(await request('/classrooms')));
+
+  const loadStudents = (id) =>
+    run(async () => {
+      const data = await request(`/classrooms/${id}/users`);
+      setStudents(data.users);
+    });
 
   useEffect(() => {
-    loadUsers();
+    loadClassrooms();
   }, []);
 
-  const flash = (text) => {
-    setMessage(text);
-    setTimeout(() => setMessage(''), 2500);
-  };
+  useEffect(() => {
+    if (selected) loadStudents(selected);
+    else setStudents([]);
+  }, [selected]);
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
-
-  const addUser = async (e) => {
+  const createClassroom = (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return setError('Name is required');
-
-    try {
-      setSaving(true);
-      setError('');
-      const res = await fetch(`${API}/users`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          year: form.year ? Number(form.year) : undefined,
-          dept: form.dept.trim(),
-          clg: form.clg.trim(),
-        }),
+    run(async () => {
+      if (!classForm.name.trim()) throw new Error('Classroom name is required');
+      const c = await post('/classrooms', {
+        name: classForm.name.trim(),
+        dept: classForm.dept.trim(),
+        year: classForm.year ? Number(classForm.year) : undefined,
+        clg: classForm.clg.trim(),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to add user');
-
-      setForm(emptyForm);
-      flash('User added');
-      loadUsers();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setSaving(false);
-    }
+      setClassForm(emptyClass);
+      show('ok', 'Classroom created');
+      await loadClassrooms();
+      setSelected(c._id);
+    });
   };
 
-  const addStar = async (id) => {
-    const value = Number(starValues[id] || 1);
-    try {
-      setError('');
-      const res = await fetch(`${API}/users/${id}/stars`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ value }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to add stars');
-
-      flash(`Added ${value} star${value > 1 ? 's' : ''}`);
-      loadUsers();
-    } catch (e) {
-      setError(e.message);
-    }
+  const deleteClassroom = () => {
+    if (!window.confirm('Delete this classroom and ALL its students?')) return;
+    run(async () => {
+      await request(`/classrooms/${selected}`, { method: 'DELETE' });
+      setSelected('');
+      show('ok', 'Classroom deleted');
+      await loadClassrooms();
+    });
   };
 
-  return (
-    <div style={styles.page}>
-      <h1>Admin Panel</h1>
+  const addStudent = (e) => {
+    e.preventDefault();
+    run(async () => {
+      if (!studentForm.name.trim()) throw new Error('Student name is required');
+      await post(`/classrooms/${selected}/users`, {
+        name: studentForm.name.trim(),
+        regNo: studentForm.regNo.trim(),
+      });
+      setStudentForm(emptyStudent);
+      show('ok', 'Student added');
+      loadStudents(selected);
+      loadClassrooms();
+    });
+  };
 
-      {error && <div style={{ ...styles.banner, ...styles.err }}>{error}</div>}
-      {message && <div style={{ ...styles.banner, ...styles.ok }}>{message}</div>}
+  const deleteStudent = (id) => {
+    if (!window.confirm('Remove this student?')) return;
+    run(async () => {
+      await request(`/users/${id}`, { method: 'DELETE' });
+      show('ok', 'Student removed');
+      loadStudents(selected);
+      loadClassrooms();
+    });
+  };
 
-      {/* Add user */}
-      <form onSubmit={addUser} style={styles.card}>
-        <h2>Add User</h2>
-        <div style={styles.row}>
-          <input
-            name="name"
-            placeholder="Name *"
-            value={form.name}
-            onChange={handleChange}
-            style={styles.input}
-          />
-          <input
-            name="year"
-            type="number"
-            min="1"
-            max="6"
-            placeholder="Year"
-            value={form.year}
-            onChange={handleChange}
-            style={styles.input}
-          />
-          <input
-            name="dept"
-            placeholder="Department"
-            value={form.dept}
-            onChange={handleChange}
-            style={styles.input}
-          />
-          <input
-            name="clg"
-            placeholder="College"
-            value={form.clg}
-            onChange={handleChange}
-            style={styles.input}
-          />
-          <button type="submit" disabled={saving} style={styles.btn}>
-            {saving ? 'Adding...' : 'Add'}
-          </button>
+  const addStar = (id) =>
+    run(async () => {
+      const value = Number(starValues[id] || 1);
+      await post(`/users/${id}/stars`, { value });
+      show('ok', `+${value} ⭐ added`);
+      loadStudents(selected);
+    });
+
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(`${window.location.origin}/class/${selected}`);
+    show('ok', 'Dashboard link copied');
+  };
+
+  const current = classrooms.find((c) => c._id === selected);
+
+  return isAuth ? (
+    <div className="container">
+      <div className="admin-head">
+        <motion.h1 className="title" initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}>
+          ⚙️ Admin Panel
+        </motion.h1>
+        <Link to="/" className="back-link">View site →</Link>
+      </div>
+
+      {/* Create classroom */}
+      <motion.form
+        onSubmit={createClassroom}
+        className="glass a-card"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <h2>➕ Create Classroom</h2>
+        <div className="form-row">
+          <input className="field" placeholder="Classroom name *" value={classForm.name}
+            onChange={(e) => setClassForm({ ...classForm, name: e.target.value })} />
+          <input className="field" placeholder="Department" value={classForm.dept}
+            onChange={(e) => setClassForm({ ...classForm, dept: e.target.value })} />
+          <input className="field" type="number" inputMode="numeric" min="1" max="6" placeholder="Year"
+            value={classForm.year}
+            onChange={(e) => setClassForm({ ...classForm, year: e.target.value })} />
+          <input className="field" placeholder="College" value={classForm.clg}
+            onChange={(e) => setClassForm({ ...classForm, clg: e.target.value })} />
+          <button className="btn" type="submit">Create</button>
         </div>
-      </form>
+      </motion.form>
 
-      {/* Users + stars */}
-      <div style={styles.card}>
-        <h2>Leaderboard ({users.length})</h2>
+      {/* Select classroom */}
+      <motion.div
+        className="glass a-card"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.08 }}
+      >
+        <h2>🏫 Select Classroom</h2>
+        <div className="pick-row">
+          <select className="select" value={selected} onChange={(e) => setSelected(e.target.value)}>
+            <option value="">-- choose a classroom --</option>
+            {classrooms.map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name} ({c.studentCount} students)
+              </option>
+            ))}
+          </select>
+          {selected && (
+            <>
+              <button className="btn btn-ghost" onClick={copyLink}>🔗 Copy link</button>
+              <Link to={`/class/${selected}`} className="btn btn-ghost" style={{ textDecoration: 'none', textAlign: 'center' }}>
+                Open dashboard
+              </Link>
+              <button className="btn btn-danger" onClick={deleteClassroom}>Delete</button>
+            </>
+          )}
+        </div>
+      </motion.div>
 
-        {loading ? (
-          <p>Loading...</p>
-        ) : users.length === 0 ? (
-          <p>No users yet.</p>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={styles.table}>
-              <thead>
-                <tr>
-                  <th style={styles.th}>#</th>
-                  <th style={styles.th}>Name</th>
-                  <th style={styles.th}>Year</th>
-                  <th style={styles.th}>Dept</th>
-                  <th style={styles.th}>College</th>
-                  <th style={styles.th}>Total ⭐</th>
-                  <th style={styles.th}>Last Updated</th>
-                  <th style={styles.th}>Give Stars</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u, i) => (
-                  <tr key={u._id}>
-                    <td style={styles.td}>{i + 1}</td>
-                    <td style={styles.td}>{u.name}</td>
-                    <td style={styles.td}>{u.year ?? '-'}</td>
-                    <td style={styles.td}>{u.dept || '-'}</td>
-                    <td style={styles.td}>{u.clg || '-'}</td>
-                    <td style={styles.td}>
-                      <strong>{u.total}</strong>
-                    </td>
-                    <td style={styles.td}>
-                      {u.lastAt ? new Date(u.lastAt).toLocaleString() : '-'}
-                    </td>
-                    <td style={styles.td}>
-                      <select
-                        value={starValues[u._id] || 1}
-                        onChange={(e) =>
-                          setStarValues({ ...starValues, [u._id]: e.target.value })
-                        }
-                        style={styles.select}
-                      >
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                      <button onClick={() => addStar(u._id)} style={styles.btn}>
-                        Add
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            key={selected}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+          >
+            {/* Add student */}
+            <form onSubmit={addStudent} className="glass a-card">
+              <h2>🎓 Add Student to {current?.name}</h2>
+              <div className="form-row two">
+                <input className="field" placeholder="Student name *" value={studentForm.name}
+                  onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })} />
+                <input className="field" placeholder="Reg No (optional)" value={studentForm.regNo}
+                  onChange={(e) => setStudentForm({ ...studentForm, regNo: e.target.value })} />
+                <button className="btn" type="submit">Add</button>
+              </div>
+            </form>
+
+            {/* Students */}
+            <div className="glass a-card">
+              <h2>🏆 {current?.name} · {students.length} students</h2>
+
+              {students.length === 0 ? (
+                <p className="muted">No students yet.</p>
+              ) : (
+                <ul className="a-list">
+                  <AnimatePresence initial={false}>
+                    {students.map((u, i) => {
+                      const val = Number(starValues[u._id] || 1);
+                      return (
+                        <motion.li
+                          key={u._id}
+                          layout
+                          className="glass a-student"
+                          initial={{ opacity: 0, x: -20 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: 20 }}
+                        >
+                          <div className="a-top">
+                            <div className="rank">#{i + 1}</div>
+                            <div className="info">
+                              <div className="name">{u.name}</div>
+                              <div className="muted small">
+                                {u.regNo || '—'}
+                                {u.lastAt ? ` · ${new Date(u.lastAt).toLocaleDateString()}` : ''}
+                              </div>
+                            </div>
+                            <div className="a-score">{u.total} ⭐</div>
+                            <button
+                              className="btn btn-danger btn-icon"
+                              onClick={() => deleteStudent(u._id)}
+                              aria-label="Remove student"
+                            >
+                              ✕
+                            </button>
+                          </div>
+
+                          <div className="a-stars">
+                            <div className="star-picker">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  className={`star-chip ${val === n ? 'active' : ''}`}
+                                  onClick={() => setStarValues({ ...starValues, [u._id]: n })}
+                                >
+                                  {n}
+                                </button>
+                              ))}
+                            </div>
+                            <button className="btn" onClick={() => addStar(u._id)}>+ Add</button>
+                          </div>
+                        </motion.li>
+                      );
+                    })}
+                  </AnimatePresence>
+                </ul>
+              )}
+            </div>
+          </motion.div>
         )}
+      </AnimatePresence>
+
+      {/* toast */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            className={`toast ${toast.type}`}
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 30 }}
+          >
+            {toast.text}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  ) : (
+    <div className="container">
+      <div className="glass a-card" style={{ maxWidth: 400, margin: 'auto', textAlign: 'center' }}>
+        <h2>🔒 Admin PIN</h2>
+        <p className="muted">Enter the admin PIN to access the panel.</p>
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          const formData = new FormData(e.target);
+          const pin = formData.get('pin');
+          if (pin === '2026') {
+            setIsAuth(true);
+          }
+        }}>
+          <input
+            type="password"
+            name="pin"
+            placeholder="Admin PIN"
+            className="field"
+            style={{ marginBottom: 12 }}
+          />
+          <button type="submit" className="btn btn-primary w-3/12">
+            🔒 PIN
+          </button>
+        </form>
       </div>
     </div>
   );
 }
-
-const styles = {
-  page: { maxWidth: 1100, margin: '0 auto', padding: 20, fontFamily: 'sans-serif' },
-  card: {
-    background: '#fff',
-    border: '1px solid #ddd',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 20,
-  },
-  row: { display: 'flex', gap: 8, flexWrap: 'wrap' },
-  input: { padding: 8, border: '1px solid #ccc', borderRadius: 6, flex: '1 1 140px' },
-  select: { padding: 6, marginRight: 6, borderRadius: 6, border: '1px solid #ccc' },
-  btn: {
-    padding: '8px 14px',
-    border: 'none',
-    borderRadius: 6,
-    background: '#2563eb',
-    color: '#fff',
-    cursor: 'pointer',
-  },
-  table: { width: '100%', borderCollapse: 'collapse' },
-  th: { textAlign: 'left', padding: 8, borderBottom: '2px solid #ddd' },
-  td: { padding: 8, borderBottom: '1px solid #eee' },
-  banner: { padding: 10, borderRadius: 6, marginBottom: 12 },
-  err: { background: '#fee2e2', color: '#991b1b' },
-  ok: { background: '#dcfce7', color: '#166534' },
-};

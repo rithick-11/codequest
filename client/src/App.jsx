@@ -1,18 +1,14 @@
-import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import './index.css';
-import Leaderboard from './Leaderboard';
+import Home from './Home';
+import ClassDashboard from './ClassDashboard';
 import Admin from './Admin';
-import Rules from './Rules';
 
-
-const App = () => (
+export default function App() {
+  return (
     <Routes>
-      <Route path="/" element={<Leaderboard />} />
+      <Route path="/" element={<Home />} />
+      <Route path="/class/:id" element={<ClassDashboard />} />
       <Route path="/admin" element={<Admin />} />
-      <Route path="/rules" element={<Rules />} />
     </Routes>
-);
-
-
-export default App;
+  );
+}
