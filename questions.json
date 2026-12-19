@@ -1,0 +1,117 @@
+{
+  "questions": [
+    {
+      "text": "What is printed by this pseudocode that uses the MOD (remainder) operator?",
+      "code": "SET a = 17\nSET b = 5\nPRINT a MOD b",
+      "language": "pseudocode",
+      "options": ["2", "3", "3.4", "12"],
+      "answer": "A",
+      "explanation": "MOD gives the remainder. 17 divided by 5 is 3 with 2 left over, so the output is 2.",
+      "tags": ["operators", "mod"],
+      "difficulty": 1,
+      "stars": 1
+    },
+    {
+      "text": "DIV means integer division (the fractional part is thrown away). What does this pseudocode print?",
+      "code": "SET a = 17\nSET b = 5\nPRINT a DIV b",
+      "language": "pseudocode",
+      "options": ["3.4", "3", "2", "4"],
+      "answer": "B",
+      "explanation": "17 / 5 is 3.4, but DIV keeps only the whole part, so the result is 3.",
+      "tags": ["operators", "div"],
+      "difficulty": 1,
+      "stars": 1
+    },
+    {
+      "text": "Multiplication is done before addition. What value does x hold at the end of this pseudocode?",
+      "code": "SET x = 2 + 3 * 4\nPRINT x",
+      "language": "pseudocode",
+      "options": ["20", "24", "14", "9"],
+      "answer": "C",
+      "explanation": "3 * 4 is calculated first and gives 12. Then 2 + 12 gives 14.",
+      "tags": ["operators", "precedence"],
+      "difficulty": 1,
+      "stars": 2
+    },
+    {
+      "text": "Brackets change the order of calculation. What is printed when the addition is placed inside brackets?",
+      "code": "SET x = (2 + 3) * 4\nPRINT x",
+      "language": "pseudocode",
+      "options": ["14", "9", "24", "20"],
+      "answer": "D",
+      "explanation": "Brackets are evaluated first. (2 + 3) is 5, and 5 * 4 gives 20.",
+      "tags": ["operators", "brackets"],
+      "difficulty": 1,
+      "stars": 2
+    },
+    {
+      "text": "In this pseudocode the symbol ^ means 'raised to the power of'. What is printed?",
+      "code": "SET base = 3\nSET result = base ^ 3\nPRINT result",
+      "language": "pseudocode",
+      "options": ["9", "27", "6", "81"],
+      "answer": "B",
+      "explanation": "3 ^ 3 means 3 * 3 * 3, which is 27. Multiplying 3 * 3 only would give 9, and adding 3 + 3 would give 6.",
+      "tags": ["operators", "power"],
+      "difficulty": 2,
+      "stars": 2
+    },
+    {
+      "text": "Trace the variable n line by line. What is its final value when it is printed?",
+      "code": "SET n = 10\nn = n + 5\nn = n - 3\nn = n * 2\nPRINT n",
+      "language": "pseudocode",
+      "options": ["24", "12", "18", "30"],
+      "answer": "A",
+      "explanation": "n goes 10, then 15, then 12, then 24. Each line uses the value left by the line before it.",
+      "tags": ["operators", "tracing"],
+      "difficulty": 2,
+      "stars": 3
+    },
+    {
+      "text": "Here / and MOD have the same priority as *, and the same-priority operators run from left to right. What is printed?",
+      "code": "SET a = 8\nSET b = 2\nSET c = a / b + a MOD 3\nPRINT c",
+      "language": "pseudocode",
+      "options": ["4", "5", "2", "6"],
+      "answer": "D",
+      "explanation": "a / b is 8 / 2 = 4 and a MOD 3 is 8 MOD 3 = 2. The two results are then added: 4 + 2 = 6.",
+      "tags": ["operators", "precedence", "mod"],
+      "difficulty": 3,
+      "stars": 4
+    },
+    {
+      "text": "A student wants the average of three marks. What does this pseudocode print?",
+      "code": "SET m1 = 70\nSET m2 = 80\nSET m3 = 90\nSET avg = (m1 + m2 + m3) / 3\nPRINT avg",
+      "language": "pseudocode",
+      "options": ["240", "180", "80", "90"],
+      "answer": "C",
+      "explanation": "The brackets make the addition happen first: 70 + 80 + 90 = 240. Then 240 / 3 gives 80. Without the brackets only m3 would be divided by 3.",
+      "tags": ["operators", "average"],
+      "difficulty": 2,
+      "stars": 2
+    },
+    {
+      "text": "Which pseudocode condition is TRUE only when the variable number holds an even number?",
+      "options": [
+        "number MOD 2 = 0",
+        "number DIV 2 = 0",
+        "number / 2 = 1",
+        "number MOD 2 = 2"
+      ],
+      "answer": "A",
+      "explanation": "An even number leaves no remainder when divided by 2, so number MOD 2 = 0. A remainder from MOD 2 can only be 0 or 1, so the last option is never true.",
+      "tags": ["operators", "mod", "logic"],
+      "difficulty": 2,
+      "stars": 3
+    },
+    {
+      "text": "This pseudocode splits a number into its last digit and the remaining digits. What does it print?",
+      "code": "SET n = 482\nSET last = n MOD 10\nSET rest = n DIV 10\nPRINT last + rest",
+      "language": "pseudocode",
+      "options": ["6", "14", "50", "482"],
+      "answer": "C",
+      "explanation": "482 MOD 10 gives the last digit, 2. 482 DIV 10 gives the remaining digits, 48. Adding them gives 2 + 48 = 50.",
+      "tags": ["operators", "mod", "div"],
+      "difficulty": 3,
+      "stars": 5
+    }
+  ]
+}

@@ -1,10 +1,9 @@
-
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { api as request, logout } from './auth';
+import QuizSection from './QuizSection';
 import './Admin.css';
-
-const API = import.meta.env.VITE_API_URL || 'https://dsu-codequest.vercel.app/api';
 
 const emptyClass = { name: '', dept: '', year: '', clg: '' };
 const emptyStudent = { name: '', regNo: '' };
@@ -22,17 +21,9 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 }
 };
 
-async function request(path, options) {
-  const res = await fetch(`${API}${path}`, options);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Request failed');
-  return data;
-}
-
 const post = (path, body) =>
   request(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
 
@@ -157,6 +148,25 @@ export default function Admin() {
       await loadStudents(selected);
     });
 
+  const toggleRegistration = () =>
+    run(async () => {
+      const open = !current?.registrationOpen;
+      await request(`/classrooms/${selected}/registration`, {
+        method: 'PUT',
+        body: JSON.stringify({ open }),
+      });
+      show('ok', open ? 'Registration is open. Students can join from the class link' : 'Registration closed');
+      await loadClassrooms();
+    });
+
+  const resetPin = (u) => {
+    if (!window.confirm(`Generate a new login PIN for ${u.name}?`)) return;
+    run(async () => {
+      const { pin } = await request(`/users/${u._id}/reset-pin`, { method: 'POST' });
+      window.alert(`New PIN for ${u.name}: ${pin}\n\nTell the student privately.`);
+    });
+  };
+
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(
@@ -183,56 +193,6 @@ export default function Admin() {
     (sum, c) => sum + (c.studentCount || 0), 0
   );
 
-  if (!isAuth) {
-    return (
-      <div className="ad-page ad-login-page">
-        <div className="ad-bg-orb ad-orb-one" />
-        <div className="ad-bg-orb ad-orb-two" />
-
-        <motion.div
-          className="ad-login-card"
-          initial={{ opacity: 0, y: 35, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.6 }}
-        >
-          <motion.div
-            className="ad-login-icon"
-            animate={{ rotate: [0, -8, 8, 0] }}
-            transition={{ duration: 4, repeat: Infinity }}
-          >
-            <span>🔐</span>
-          </motion.div>
-
-          <span className="ad-eyebrow">CODEQUEST MANAGEMENT</span>
-          <h1>Admin Access</h1>
-          <p>Enter your administrator PIN to continue.</p>
-
-          <form onSubmit={handleLogin}>
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="Enter admin PIN"
-              className="ad-input ad-pin-input"
-              autoComplete="current-password"
-            />
-
-            <motion.button
-              whileHover={{ scale: 1.025 }}
-              whileTap={{ scale: 0.97 }}
-              type="submit"
-              className="ad-primary-btn ad-login-btn"
-            >
-              Unlock Dashboard <span>→</span>
-            </motion.button>
-          </form>
-
-          <Link to="/" className="ad-back-link">← Back to website</Link>
-        </motion.div>
-      </div>
-    );
-  }
-
   return (
     <div className="ad-page">
       <div className="ad-bg-orb ad-orb-one" />
@@ -251,9 +211,11 @@ export default function Admin() {
             <span className="ad-admin-tag">ADMIN</span>
           </Link>
 
-          <Link to="/" className="ad-nav-link">
-            <span>↗</span> View website
-          </Link>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+            <Link to="/admin/questions" className="ad-nav-link">🧠 Question bank</Link>
+            <Link to="/" className="ad-nav-link"><span>↗</span> View website</Link>
+            <button className="ad-secondary-btn" onClick={logout}>Logout</button>
+          </div>
         </motion.nav>
 
         {/* Hero */}
@@ -405,6 +367,9 @@ export default function Admin() {
                 initial={{ opacity: 0, x: 12 }}
                 animate={{ opacity: 1, x: 0 }}
               >
+                <button onClick={toggleRegistration} className="ad-secondary-btn">
+                  {current?.registrationOpen ? '🔓 Registration: ON' : '🔒 Registration: OFF'}
+                </button>
                 <button onClick={copyLink} className="ad-secondary-btn">
                   🔗 Copy link
                 </button>
@@ -525,6 +490,15 @@ export default function Admin() {
                                 {u.total || 0} <span>⭐</span>
                               </div>
 
+                              <button
+                                className="ad-secondary-btn"
+                                onClick={() => resetPin(u)}
+                                title="Generate a new login PIN"
+                                aria-label="Reset PIN"
+                              >
+                                🔑
+                              </button>
+
                               <motion.button
                                 whileHover={{ scale: 1.1 }}
                                 whileTap={{ scale: 0.9 }}
@@ -570,6 +544,8 @@ export default function Admin() {
                   </ul>
                 )}
               </section>
+
+              {/* <QuizSection classroomId={selected} classroomName={current?.name} notify={show} /> */}
             </motion.div>
           )}
         </AnimatePresence>

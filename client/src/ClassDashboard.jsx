@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import CountUp from './CountUp';
+import QuizSection from './QuizSection';
 import "./ClassDashboard.css";
 
 const API =
@@ -124,7 +125,7 @@ export default function ClassDashboard() {
     () =>
       users
         .flatMap(user =>
-          (user.stars || []).map(star => ({
+          (user.stars || []).filter(s => s.kind !== 'participation').map(star => ({
             id: `${user._id}-${star.at}-${star.value}`,
             name: user.name,
             value: star.value,
@@ -205,12 +206,24 @@ export default function ClassDashboard() {
           </Link>
 
           <div className="cd-nav-actions">
+            <Link to={`/class/${id}/previous-questions`} className="cd-nav-link">
+              📚 Previous Questions
+            </Link>
+
             <Link to="/rules" className="cd-nav-link">
               📜 Rules
             </Link>
+
             <Link to="/" className="cd-nav-link">
               🏠 Classrooms
             </Link>
+
+            <button
+              className="cd-nav-link"
+              onClick={() => load()}
+            >
+              ↻ Refresh
+            </button>
           </div>
         </motion.nav>
 
@@ -254,6 +267,8 @@ export default function ClassDashboard() {
             <span className="cd-orbit-star star-three">🚀</span>
           </motion.div>
         </section>
+
+        <QuizSection classroomId={id} onChange={() => load(true)} />
 
         {/* Statistics */}
         <motion.section
@@ -581,7 +596,7 @@ export default function ClassDashboard() {
               </motion.div>
 
               <div className="cd-auto-refresh">
-                <span>↻</span> Auto refresh every 15 seconds
+                <span>↻</span> Refresh manually using the button above.
               </div>
             </motion.div>
 
