@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from './auth';
 import './quiz.css';
+import { useClassEvents, refreshSocketAuth } from './socket';
 
 const LABEL = { hidden: 'Hidden', live: 'Live', closed: 'Closed', revealed: 'Revealed' };
 const FILTERS = ['all', 'live', 'hidden', 'closed', 'revealed'];
@@ -37,6 +38,22 @@ export default function ClassQuizPanel({ classroomId, classroomName, notify }) {
       notifyRef.current?.('err', e.message);
     }
   }, [classroomId]);
+
+  // reconnect so the server knows we are an admin (it reads the token at connect time)
+  useEffect(() => { refreshSocketAuth(); }, []);
+
+  useClassEvents(classroomId, {
+    // live "N submitted" counter
+    submission: (d) => {
+      if (d.classroomId !== classroomId) return;
+      setRows((rs) => rs.map((r) =>
+        r.question._id === d.questionId ? { ...r, submissions: r.submissions + 1 } : r
+      ));
+    },
+    // a timer ended on the server
+    'quiz:expired': (d) => { if (d.classroomId === classroomId) load(); },
+    resync: () => { load(); },
+  });
 
   // load once when the classroom changes (no timers, no polling)
   useEffect(() => {

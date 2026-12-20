@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { studentApi, getSession, saveSession, clearSession } from './student';
+import { getSocket, useClassEvents, useSocketConnected } from './socket';
 import './quiz-student.css';
 
 const LABELS = ['A', 'B', 'C', 'D'];
-const POLL_MS = 30000;
+const JITTER_MS = 2000;     // spread many phones over 2 seconds
+const FALLBACK_MS = 60000;  // slow poll, only while the socket is down
+const STALE_MS = 30000;     // reload when returning to the tab after this long
 const empty = { name: '', regNo: '', pin: '', pin2: '' };
 const digits = (v) => v.replace(/\D/g, '').slice(0, 6);
 const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
@@ -25,11 +28,11 @@ export default function QuizSection({ classroomId, onChange }) {
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState('');
 
-  const itemRef = useRef(item);
-  itemRef.current = item;
+  const connected = useSocketConnected();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const lastLoad = useRef(0);
+  const loadTimer = useRef(null);
 
   useEffect(() => {
     setSession(getSession(classroomId));
@@ -54,19 +57,7 @@ export default function QuizSection({ classroomId, onChange }) {
     lastLoad.current = Date.now();
     try {
       const data = await studentApi(classroomId, `/classrooms/${classroomId}/quiz?scope=current`);
-      const next = data.items[0] || null;
-      const prev = itemRef.current;
-
-      // answer was just revealed: stars changed, so refresh the leaderboard once
-      if (
-        next && prev &&
-        next.assignmentId === prev.assignmentId &&
-        next.status === 'revealed' && prev.status !== 'revealed'
-      ) {
-        onChangeRef.current?.();
-      }
-
-      setItem(next);
+      setItem(data.items[0] || null);
       setPreviousCount(data.previousCount || 0);
     } catch (e) {
       if (e.status === 401) return expire();
@@ -80,19 +71,27 @@ export default function QuizSection({ classroomId, onChange }) {
     if (session) load();
   }, [session, load]);
 
-  // check again every 30 seconds, only while the tab is visible,
-  // and not while the student is busy answering a live question
+  // realtime: the server says "something changed", then we fetch our own data once
+  const scheduleLoad = useCallback(() => {
+    clearTimeout(loadTimer.current);
+    loadTimer.current = setTimeout(load, Math.random() * JITTER_MS);
+  }, [load]);
+  useEffect(() => () => clearTimeout(loadTimer.current), []);
+
+  useClassEvents(session ? classroomId : null, {
+    'quiz:changed': scheduleLoad,
+    resync: load,
+  });
+
+  // safety net: slow poll only while the socket is down, and a reload when returning to the tab
   useEffect(() => {
     if (!session) return;
-    const tick = () => {
-      if (document.hidden) return;
-      const it = itemRef.current;
-      if (it && it.status === 'live' && !it.selected) return;
+    const timer = setInterval(() => {
+      if (document.hidden || getSocket().connected) return;
       load();
-    };
-    const timer = setInterval(tick, POLL_MS);
+    }, FALLBACK_MS);
     const onVisible = () => {
-      if (!document.hidden && Date.now() - lastLoad.current > POLL_MS) tick();
+      if (!document.hidden && Date.now() - lastLoad.current > STALE_MS) load();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -249,6 +248,9 @@ export default function QuizSection({ classroomId, onChange }) {
           <h2>Hi, {session.name} 👋</h2>
         </div>
         <div className="sq-top-actions">
+          <span className={`sq-conn ${connected ? 'on' : 'off'}`}>
+            {connected ? '● Live' : '○ Reconnecting'}
+          </span>
           <button className="sq-link" onClick={refresh} disabled={refreshing}>
             {refreshing ? 'Refreshing...' : '↻ Refresh'}
           </button>
@@ -263,7 +265,7 @@ export default function QuizSection({ classroomId, onChange }) {
       ) : item === null ? (
         <div className="sq-empty">
           <span>⏳</span>
-          <p>No question has started yet. It will appear here when your trainer starts one.</p>
+          <p>No question has started yet. It will appear here automatically when your trainer starts one.</p>
         </div>
       ) : (
         <motion.article

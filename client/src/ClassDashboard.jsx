@@ -1,5 +1,5 @@
-
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useClassEvents } from './socket';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import CountUp from './CountUp';
@@ -94,6 +94,16 @@ export default function ClassDashboard() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const lbTimer = useRef(null);
+  useClassEvents(id, {
+    'leaderboard:changed': () => {
+      clearTimeout(lbTimer.current);
+      lbTimer.current = setTimeout(() => load(true), Math.random() * 2000);
+    },
+    resync: () => load(true),
+  });
+  useEffect(() => () => clearTimeout(lbTimer.current), []);
 
   // Rankings
   const ranked = useMemo(

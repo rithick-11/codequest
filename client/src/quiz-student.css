@@ -96,3 +96,7 @@
   .sq-btn { width: 100%; }
   .sq-confirm .sq-btn { flex: 1 1 100%; }
 }
+
+.sq-conn { font-size: 0.72rem; font-weight: 800; }
+.sq-conn.on { color: #4ade80; }
+.sq-conn.off { color: #fbbf24; }
