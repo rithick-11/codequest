@@ -588,9 +588,20 @@ app.get('/api/classrooms/:id/quiz', validId, studentAuth, async (req, res) => {
     const user = await User.findOne({ _id: req.student.uid, classroom: req.params.id }).select('name').lean();
     if (!user) return res.status(401).json({ error: 'Your account was not found. Please log in again' });
 
-    const asg = await Assignment.find({ classroom: req.params.id, status: { $ne: 'hidden' } })
+    const scope = req.query.scope === 'previous' ? 'previous' : 'current';
+
+    const all = await Assignment.find({ classroom: req.params.id, status: { $ne: 'hidden' } })
         .sort({ publishedAt: -1 }).lean();
-    if (!asg.length) return res.json({ student: user, items: [] });
+
+    // current = the most recently started question (live, closed or revealed)
+    const currentA = all[0];
+    const previousCount = Math.max(0, all.length - 1);
+
+    const asg = scope === 'current'
+        ? (currentA ? [currentA] : [])
+        : all.slice(1);
+
+    if (!asg.length) return res.json({ student: user, items: [], previousCount });
 
     const revealedIds = asg.filter(a => a.status === 'revealed').map(a => a._id);
     const [questions, attempts, dist] = await Promise.all([
@@ -638,7 +649,7 @@ app.get('/api/classrooms/:id/quiz', validId, studentAuth, async (req, res) => {
         return [item];
     });
 
-    res.json({ student: user, items });
+    res.json({ student: user, items, previousCount });
 });
 
 // submit once; no grading information is returned

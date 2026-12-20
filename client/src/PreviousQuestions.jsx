@@ -27,7 +27,7 @@ export default function PreviousQuestions() {
 
       const data = await studentApi(
         id,
-        `/classrooms/${id}/quiz`
+        `/classrooms/${id}/quiz?scope=previous`
       );
 
       setItems(data.items || []);

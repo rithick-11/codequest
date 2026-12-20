@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api as request, logout } from './auth';
-import QuizSection from './QuizSection';
+import ClassQuizPanel from './ClassQuizPanel';
 import './Admin.css';
 
 const emptyClass = { name: '', dept: '', year: '', clg: '' };
@@ -545,8 +545,9 @@ export default function Admin() {
                 )}
               </section>
 
-              {/* <QuizSection classroomId={selected} classroomName={current?.name} notify={show} /> */}
-            </motion.div>
+              <ClassQuizPanel classroomId={selected} classroomName={current?.name} notify={show} />
+             
+             </motion.div>
           )}
         </AnimatePresence>
 

@@ -81,6 +81,16 @@
 .sq-result .bad { color: #fca5a5; }
 .sq-explain { color: var(--text); }
 
+
+.sq-top-actions { display: flex; gap: 14px; align-items: center; }
+.sq-prev-link {
+  display: block; margin-top: 16px; padding: 12px 14px; border-radius: 12px; text-align: center;
+  text-decoration: none; font-size: 0.85rem; font-weight: 700; color: var(--accent2);
+  border: 1px dashed var(--border);
+}
+.sq-prev-link:hover { border-color: var(--accent2); }
+
+
 @media (max-width: 520px) {
   .sq-card { padding: 16px; }
   .sq-btn { width: 100%; }
